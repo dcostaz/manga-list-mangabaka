@@ -26,7 +26,6 @@ During development (unit tests, integration tests in this repo) only Tier 1 is a
 |-----|---------|-------|
 | `ui.label` | `MangaBaka` | Display name shown in the host UI |
 | `ui.icon` | `images/mangabaka-icon.svg` | Icon path relative to the runtime package |
-| `credentials.primary` | `null` | Managed via host keychain; never stored in the settings file |
 
 ### Credential fields (the manifest's `credentialOptions.fields`, contract §1.4)
 
@@ -105,3 +104,6 @@ PLAN_TO_READ as well. The plugin sends and returns MangaBaka's own tokens; the h
 `ui.credentialsTemplate` (the manifest's credential fields replace it) and `cache.ttl.library` (the library is no
 longer cached: it is read whole, page by page, when asked). The `connection.*`, `retry.*`, `rateLimit.*` and
 `resilience.circuitBreaker.*` keys are now enforced by the SDK's HTTP layer.
+
+`credentials.primary` was removed later (Manga List's `Plan-2026Q4-plugin-credential-setting-cleanup.md`): a credential
+is never a setting. Its fields are the manifest's `credentialOptions.fields`, and the host keeps it in its keychain.

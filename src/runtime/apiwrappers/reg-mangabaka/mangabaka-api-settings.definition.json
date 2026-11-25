@@ -3,7 +3,7 @@
     "componentName": "MangaBakaAPI",
     "description": "MangaBaka runtime tracker package settings definition (tracker-specific extension)",
     "version": "1.0.0",
-    "lastModified": "2026-08-23T00:00:00.000Z",
+    "lastModified": "2026-11-25T00:00:00.000Z",
     "lifecycle": {
       "bootstrapPhase": "early",
       "dependencies": [],
@@ -13,7 +13,7 @@
       {
         "id": "general",
         "label": "Tracker Identity & Protocol",
-        "description": "Tracker display identity, authentication, and status protocol values",
+        "description": "Tracker display identity and status protocol values",
         "order": 10,
         "icon": "settings"
       },
@@ -171,32 +171,6 @@
       "isBasic": false,
       "category": "general",
       "order": 20
-    },
-    "credentials.primary": {
-      "type": "credential",
-      "required": false,
-      "default": null,
-      "label": "MangaBaka Credentials",
-      "description": "Securely store the MangaBaka Personal Access Token used as the x-api-key header for every authenticated call.",
-      "helpText": "Opens the encrypted credential modal so operators can set the MangaBaka Personal Access Token directly from the Trackers settings tab. Generate one from your account/profile settings page on mangabaka.org.",
-      "isBasic": true,
-      "readOnly": false,
-      "implementationStatus": "implemented",
-      "category": "general",
-      "order": 40,
-      "tags": [
-        "credentials",
-        "tracker",
-        "security"
-      ],
-      "uiHints": {
-        "widget": "credential",
-        "serviceName": "mangabaka",
-        "credentialType": "tracker",
-        "credentialKeys": [
-          "api_key"
-        ]
-      }
     },
     "connection.timeout.connect": {
       "type": "number",

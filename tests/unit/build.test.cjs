@@ -32,6 +32,7 @@ test('the package holds the three layers, the manifest twice, the merged setting
         const settings = JSON.parse(await zip.file(`${reg}/${id}-api-settings.json`).async('string'));
         assert.deepEqual(Object.keys(settings).sort(), ['metadata', 'schema', 'settings']);
         assert.equal(settings.settings['cache.provider'], undefined, 'a deleted key (Decision 5) does not ship');
+        assert.ok(!('credentials.primary' in settings.schema) && !('credentials.primary' in settings.settings), 'credentials.primary does not ship: a credential is never a setting');
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }

@@ -4,7 +4,7 @@
 [![release-runtime-zip](https://github.com/dcostaz/manga-list-mangabaka/actions/workflows/release-runtime-zip.yml/badge.svg?branch=main)](https://github.com/dcostaz/manga-list-mangabaka/actions/workflows/release-runtime-zip.yml)
 [![download-runtime-zip](https://img.shields.io/badge/download-runtime_zip-0969da?logo=github)](https://github.com/dcostaz/manga-list-mangabaka/releases/download/runtime-latest/manga-list-mangabaka-runtime.zip)
 
-The manga-list tracker plugin for [MangaBaka](https://mangabaka.org), a manga metadata aggregator with a personal
+The [Manga List](https://dozlab.net/) tracker plugin for [MangaBaka](https://mangabaka.org), a manga metadata aggregator with a personal
 library API. Contract **4.4.0** (`docs/plugins/host-capability-contract.md` in the host repo), built on
 `@manga-list/plugin-sdk` in the template's shape (`Plan-2026Q4-tracker-plugin-standardization.md`, Phase 4; the sync
 refactor's amendments A27–A30, `Plan-2026Q4-sync-refactor.md`).
@@ -16,6 +16,9 @@ A36). Every candidate is an entry `lookup` resolves (A38).
 
 Settings reference: [docs/settings.md](docs/settings.md). What happened to each 3.x method:
 [docs/nothing-lost.md](docs/nothing-lost.md).
+
+This plugin is listed on Manga List's [Plugins page](https://dozlab.net/plugins/); [Install a
+plugin](https://dozlab.net/docs/plugins/#install-a-plugin) in its Docs says how to add it to the app.
 
 ## Shape
 

@@ -129,28 +129,26 @@ function altTitles(raw) {
 }
 
 /**
- * How well a candidate's titles match the query, 0–1: an exact word-for-word match is 1, containment 0.85, else the
- * words' overlap. @param {string} query @param {string[]} titles
+ * How well a candidate's titles match the query, 0–1, every title folded by the host's `sanitizeForSearch` and by
+ * nothing else, so case, spacing and punctuation never tell two titles apart: equal is 1, containment 0.85, else the
+ * overlap of their words, each folded the same way.
+ * @param {string} query @param {string[]} titles @param {(text: string) => string} sanitize the host's fold
  */
-function confidence(query, titles) {
-    /** @param {unknown} text */
-    const words = (text) => (typeof text === 'string'
-        ? text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-        : []);
-    const queryWords = words(query);
-    if (!queryWords.length) return 0;
-    const queryKey = queryWords.join(' ');
-    const querySet = new Set(queryWords);
+function confidence(query, titles, sanitize) {
+    /** A title's words, each folded; a word the fold empties is dropped. @param {unknown} text */
+    const words = (text) => (typeof text === 'string' ? text.split(/\s+/).map((word) => sanitize(word)).filter(Boolean) : []);
+    const queryKey = typeof query === 'string' ? sanitize(query) : '';
+    if (!queryKey) return 0;
+    const querySet = new Set(words(query));
     let best = 0;
     for (const title of titles) {
-        const titleWords = words(title);
-        if (!titleWords.length) continue;
-        const key = titleWords.join(' ');
+        const key = typeof title === 'string' ? sanitize(title) : '';
+        if (!key) continue;
         let similarity;
         if (key === queryKey) similarity = 1;
         else if (key.includes(queryKey) || queryKey.includes(key)) similarity = 0.85;
         else {
-            const titleSet = new Set(titleWords);
+            const titleSet = new Set(words(title));
             const shared = [...querySet].filter((w) => titleSet.has(w)).length;
             similarity = Math.min(0.99, shared / new Set([...querySet, ...titleSet]).size);
         }
@@ -480,8 +478,9 @@ function readingListEntry(row) {
 module.exports = {
     /**
      * Each hit a candidate carrying its record (A32): MangaBaka's hit is the full series record. No hit is dropped,
-     * so an `allHits` answer (A35) needs nothing here.
-     * @param {{ query: string, rows: any[], fetchedAt: string | null, cached: boolean }} found
+     * so an `allHits` answer (A35) needs nothing here. `sanitize` is the host's `sanitizeForSearch`, the one fold the
+     * titles are compared by.
+     * @param {{ query: string, rows: any[], fetchedAt: string | null, cached: boolean, sanitize: (text: string) => string }} found
      * @returns {PluginMatchCandidate[]}
      */
     search(found) {
@@ -493,7 +492,7 @@ module.exports = {
                 pluginEntryId: String(row.id),
                 title: row.title,
                 altTitles: alts,
-                confidence: confidence(found.query, [row.title, ...alts]),
+                confidence: confidence(found.query, [row.title, ...alts], found.sanitize),
                 canonicalUrl: canonicalUrl(row),
                 ...(Object.keys(detail).length ? { detail } : {}),
             };

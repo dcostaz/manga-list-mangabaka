@@ -16,25 +16,32 @@ const { series } = require('../fixtures/mangabaka-source.cjs');
 const tracker = locateTracker();
 const mapping = require(path.join(tracker.dir, `mapping-${tracker.id}.cjs`));
 
+/** The host's `sanitizeForSearch`, as far as these titles need it: marks, case, spacing and punctuation dropped. @param {string} text */
+const sanitize = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
 test('search: candidates carry pluginEntryId, a 0–1 confidence and the canonical URL', () => {
-    const out = mapping.search({ query: 'Series 5', rows: [series(5)], fetchedAt: null, cached: false });
+    const out = mapping.search({ query: 'Series 5', rows: [series(5)], fetchedAt: null, cached: false, sanitize });
     assert.deepEqual(validateResult('search', out), []);
     assert.equal(out[0].pluginEntryId, '5');
     assert.equal(out[0].confidence, 1);
     assert.equal(out[0].canonicalUrl, 'https://mangabaka.org/manga/5/Series-5', "the record's own page (canonical_url)");
 });
 
-test('search: an alternate title equal to the query is an exact match; accents and punctuation do not count against it', () => {
-    assert.equal(mapping._confidence('the series 5', ['Something', 'The Series 5']), 1);
-    assert.equal(mapping._confidence('Pokémon: Adventures!', ['Pokemon Adventures']), 1);
-    assert.ok(mapping._confidence('one piece', ['Two Pieces']) < 0.85);
+test('search: an alternate title equal to the query is an exact match; titles are compared by the host\'s fold, blind to case, spacing, accents and punctuation', () => {
+    assert.equal(mapping._confidence('the series 5', ['Something', 'The Series 5'], sanitize), 1);
+    assert.equal(mapping._confidence('Pokémon: Adventures!', ['Pokemon Adventures'], sanitize), 1);
+    assert.equal(mapping._confidence('Re:Zero', ['RE ZERO'], sanitize), 1, 'spacing apart');
+    assert.equal(mapping._confidence('나 혼자만 레벨업', ['나혼자만 레벨업'], sanitize), 1, 'in any script');
+    assert.equal(mapping._confidence('Berserk', ['Berserk of Gluttony'], sanitize), 0.85, 'containment');
+    assert.equal(mapping._confidence('Weak, Primary', ['WEAK hero primary!'], sanitize), 0.67, 'each word folded the same way');
+    assert.ok(mapping._confidence('one piece', ['Two Pieces'], sanitize) < 0.85);
 });
 
 test('search: a cached answer says so, with its fetch time when it has one', () => {
-    const withTime = mapping.search({ query: 'x', rows: [series(1)], fetchedAt: '2026-01-01T00:00:00Z', cached: true });
+    const withTime = mapping.search({ query: 'x', rows: [series(1)], fetchedAt: '2026-01-01T00:00:00Z', cached: true, sanitize });
     assert.equal(withTime[0].cached, true);
     assert.equal(withTime[0].fetchedAt, '2026-01-01T00:00:00Z');
-    const noTime = mapping.search({ query: 'x', rows: [series(1)], fetchedAt: null, cached: true });
+    const noTime = mapping.search({ query: 'x', rows: [series(1)], fetchedAt: null, cached: true, sanitize });
     assert.equal(noTime[0].cached, true);
     assert.equal(noTime[0].fetchedAt, undefined);
 });
@@ -112,7 +119,7 @@ test('searchCovers: MangaBaka\'s one cover, with its thumbnail and size; none wi
 const { seriesById, CANCELLED_ID, THIN_ID } = require('../fixtures/mangabaka-source.cjs');
 
 test('search (A32): each candidate carries its record — the hit is the full record — without its identity', () => {
-    const out = mapping.search({ query: 'Series 1', rows: [seriesById(1), seriesById(CANCELLED_ID), seriesById(THIN_ID)], fetchedAt: '2026-11-19T00:00:00Z', cached: true });
+    const out = mapping.search({ query: 'Series 1', rows: [seriesById(1), seriesById(CANCELLED_ID), seriesById(THIN_ID)], fetchedAt: '2026-11-19T00:00:00Z', cached: true, sanitize });
     assert.deepEqual(validateResult('search', out), []);
     const detail = out[0].detail;
     for (const key of ['pluginEntryId', 'canonicalUrl', 'syncedAt', 'cached', 'fetchedAt']) assert.equal(key in detail, false, `detail holds no ${key}`);
@@ -124,7 +131,7 @@ test('search (A32): each candidate carries its record — the hit is the full re
 });
 
 test('display: titles with their language and kind, each listed once', () => {
-    const [candidate] = mapping.search({ query: 'x', rows: [seriesById(1)], fetchedAt: null, cached: false });
+    const [candidate] = mapping.search({ query: 'x', rows: [seriesById(1)], fetchedAt: null, cached: false, sanitize });
     assert.deepEqual(candidate.detail.display.titles, [
         { title: 'Series 1', kind: 'main' },
         { title: 'シリーズ 1', language: 'ja', kind: 'native' },
@@ -168,7 +175,7 @@ test('display: MangaBaka\'s rating and each site\'s, on the 0–100 normalized s
 });
 
 test('A32: a thin pornographic hit holds what it holds; nothing null, empty or a placeholder', () => {
-    const [thin] = mapping.search({ query: 'x', rows: [seriesById(THIN_ID)], fetchedAt: null, cached: false });
+    const [thin] = mapping.search({ query: 'x', rows: [seriesById(THIN_ID)], fetchedAt: null, cached: false, sanitize });
     assert.deepEqual(validateResult('search', [thin]), []);
     assert.deepEqual(thin.detail, {
         displayTitle: 'Series 5',
@@ -191,6 +198,6 @@ test('lookup (A33): the entry in full with the same display part a search hit ca
     assert.deepEqual(validateResult('lookup', out), []);
     assert.equal(out.pluginEntryId, '1');
     assert.equal(out.canonicalUrl, 'https://mangabaka.org/manga/1/Series-1');
-    const [candidate] = mapping.search({ query: 'x', rows: [seriesById(1)], fetchedAt: null, cached: false });
+    const [candidate] = mapping.search({ query: 'x', rows: [seriesById(1)], fetchedAt: null, cached: false, sanitize });
     assert.deepEqual(out.display, candidate.detail.display);
 });

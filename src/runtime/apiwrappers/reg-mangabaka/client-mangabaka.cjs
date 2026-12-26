@@ -147,12 +147,12 @@ function createClient({ settings, utils, addNormalizer }) {
          */
         async function search(query, options = {}) {
             const q = typeof query === 'string' ? query.trim() : '';
-            if (!q) return { query: q, rows: [], fetchedAt: null, cached: false };
+            if (!q) return { query: q, rows: [], fetchedAt: null, cached: false, sanitize };
             const limit = options.allHits === true ? resultCapOf(settings) : null;
             const key = limit === null ? `search:${sanitize(q)}` : `search-all:${limit}:${sanitize(q)}`;
             if (!options.refresh) {
                 const hit = /** @type {any} */ (await cache.get(key));
-                if (hit && Array.isArray(hit.rows) && hit.rows.length) return { query: q, rows: hit.rows, fetchedAt: hit.fetchedAt || null, cached: true };
+                if (hit && Array.isArray(hit.rows) && hit.rows.length) return { query: q, rows: hit.rows, fetchedAt: hit.fetchedAt || null, cached: true, sanitize };
             }
             const params = limit === null ? { q } : { q, limit };
             const body = (await http.get(endpoint(settings, 'seriesSearch'), { params, endpoint: 'seriesSearch', timeoutKind: 'search' })).data;
@@ -161,7 +161,7 @@ function createClient({ settings, utils, addNormalizer }) {
             const rows = body.data;
             const fetchedAt = new Date().toISOString();
             await cache.set(key, { rows, fetchedAt }, ttl('searchResults', 3600));
-            return { query: q, rows, fetchedAt, cached: false };
+            return { query: q, rows, fetchedAt, cached: false, sanitize };
         }
 
         /**

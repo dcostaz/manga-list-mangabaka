@@ -189,6 +189,16 @@ test('lookup: a series MangaBaka does not have is not_found', async () => {
     await assert.rejects(instance.lookup('901', user()), (e) => isPluginError(e) && e.code === 'not_found');
 });
 
+test('queryLive: always asks MangaBaka, also right after a read the cache keeps (A51)', async () => {
+    const { instance, axios } = await plugin();
+    await instance.lookup('1', user());
+    const reads = () => axios.calls.filter((c) => /\/series\/1$/.test(String(c.url))).length;
+    const before = reads();
+    assert.equal((await instance.queryLive('1', user())).status, 'ok');
+    assert.equal((await instance.queryLive('1', user())).status, 'ok');
+    assert.equal(reads(), before + 2);
+});
+
 test('queryLive: a series not found is the not_found arm, never a throw', async () => {
     const { instance } = await plugin();
     assert.deepEqual(await instance.queryLive('901', user()), { status: 'not_found' });
@@ -197,7 +207,7 @@ test('queryLive: a series not found is the not_found arm, never a throw', async 
 test('summarizeEntries answers from the series, never the user\'s library (Decision 3)', async () => {
     const { instance, axios } = await plugin();
     const out = await instance.summarizeEntries(['1'], callContext({ credential: null, identity: 'system-slot', scope: 'system' }));
-    assert.deepEqual(out[0].summary, { label: 'Releasing', status: 'releasing', latestChapter: 42, lastUpdated: '2026-10-01T00:00:00Z' });
+    assert.deepEqual(out[0].summary, { label: 'Releasing', status: 'releasing', latestChapter: null, lastUpdated: '2026-10-01T00:00:00Z' });
     assert.equal(axios.calls.some((c) => String(c.url).includes('/my/')), false);
 });
 

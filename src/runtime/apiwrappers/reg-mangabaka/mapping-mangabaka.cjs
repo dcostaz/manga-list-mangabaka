@@ -578,12 +578,17 @@ module.exports = {
             },
         };
     },
-    /** The series' volatile state (A4): publication status and chapter count, never the user's list. @param {any} raw */
+    /**
+     * The series' volatile state (A4), never the user's list. No latest chapter (A50): MangaBaka's `total_chapters` is
+     * how many chapters a series has, not the number of the highest one, and the two differ where chapters have no
+     * number of their own.
+     * @param {any} raw
+     */
     summarizeEntries: (raw) => ({
         summary: {
             label: typeof raw.status === 'string' ? raw.status.charAt(0).toUpperCase() + raw.status.slice(1) : null,
             status: typeof raw.status === 'string' ? raw.status : null,
-            latestChapter: typeof raw.total_chapters === 'number' ? raw.total_chapters : (Number(raw.total_chapters) || null),
+            latestChapter: null,
             lastUpdated: typeof raw.last_updated_at === 'string' ? raw.last_updated_at : null,
         },
     }),

@@ -4,6 +4,9 @@ What changed in each release of the MangaBaka plugin for Manga List, for the peo
 
 ## Unreleased
 
+This version needs a Manga List newer than 1.5.0.
+
 ### Fixed
 
+- Refreshing a MangaBaka link asks MangaBaka. It could answer with what it had read up to a day earlier.
 - A match's score no longer depends on spaces or punctuation: two titles that differ only in those, or in capitals, are the same title, an exact match. Two spellings that differed in their spaces scored lower.

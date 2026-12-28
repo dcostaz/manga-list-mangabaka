@@ -263,8 +263,8 @@ function createClient({ settings, utils, addNormalizer }) {
                 }
                 return {};
             },
-            /** @param {string} id */
-            queryLive: (id) => series(id),
+            /** The series as it is now: always asked, never from the cache (A51). @param {string} id */
+            queryLive: async (id) => (await seriesRead(id, { fresh: true })).value,
             /** The series' own volatile state, never the user's library (Decision 3). @param {string} id */
             summarizeEntries: (id) => series(id),
         };

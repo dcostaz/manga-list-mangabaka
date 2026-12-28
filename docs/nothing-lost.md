@@ -36,5 +36,5 @@ check:nothing-lost` checks the table against the tag.
 | `compareProgress` | deleted | A13: the host compares; its output had no consumer (analysis F13). |
 | `subscribe` | contract | Client PATCHes the state, POST on a 404 (live-confirmed 2026-08-26/27); the token arrives resolved by the host (A6). |
 | `unsubscribe` | contract | Client DELETEs; a 404 is success (idempotent, §2). |
-| `queryLive` | contract | Client series detail (404 → the `not_found` arm), mapping the `ok` arm without `linkState` (A4). |
-| `summarizeEntries` | contract | Decision 3 / A4: the series' volatile state (publication status, chapter count) from series detail; no longer answered from the user's library, no `linkState`. |
+| `queryLive` | contract | Client series detail, never from the cache (A51; 404 → the `not_found` arm), mapping the `ok` arm without `linkState` (A4). |
+| `summarizeEntries` | contract | Decision 3 / A4: the series' volatile state (publication status, last change) from series detail; no longer answered from the user's library, no `linkState`. |

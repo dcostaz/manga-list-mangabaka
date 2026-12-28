@@ -5,7 +5,7 @@
 [![download-runtime-zip](https://img.shields.io/badge/download-runtime_zip-0969da?logo=github)](https://github.com/dcostaz/manga-list-mangabaka/releases/download/runtime-latest/manga-list-mangabaka-runtime.zip)
 
 The [Manga List](https://dozlab.net/) tracker plugin for [MangaBaka](https://mangabaka.org), a manga metadata aggregator with a personal
-library API. Contract **4.4.0** (`docs/plugins/host-capability-contract.md` in the host repo), built on
+library API. Contract **4.12.0** (`docs/plugins/host-capability-contract.md` in the host repo), built on
 `@manga-list/plugin-sdk` in the template's shape (`Plan-2026Q4-tracker-plugin-standardization.md`, Phase 4; the sync
 refactor's amendments A27–A30, `Plan-2026Q4-sync-refactor.md`).
 
@@ -98,4 +98,4 @@ ENABLE_REAL_LIBRARY_TEST=1 MB_TEST_API_KEY=mb-... npm run test:integration
 ```
 
 `@manga-list/plugin-sdk` is a devDependency pinned to the contract's tag
-(`git+https://github.com/dozlab-net/manga-list-plugin-sdk.git#v4.6.0`).
+(`git+https://github.com/dozlab-net/manga-list-plugin-sdk.git#v4.12.0`).

@@ -98,14 +98,15 @@ test('every token MangaBaka can return is a key of the manifest\'s pull table (t
     }
 });
 
-test('summarizeEntries: the series\' volatile state, never a link state', () => {
+test('summarizeEntries: the series\' volatile state, never a link state, nor its chapter count as a latest chapter (A50)', () => {
     const out = mapping.summarizeEntries(series(1));
-    assert.deepEqual(out.summary, { label: 'Releasing', status: 'releasing', latestChapter: 42, lastUpdated: '2026-10-01T00:00:00Z' });
+    assert.equal(series(1).total_chapters, '42');
+    assert.deepEqual(out.summary, { label: 'Releasing', status: 'releasing', latestChapter: null, lastUpdated: '2026-10-01T00:00:00Z' });
 });
 
 test('queryLive: an ok arm with an overview and a link, no link state', () => {
     const out = mapping.queryLive(series(1), '1');
-    assert.deepEqual(validateResult('queryLive', out), []);
+    assert.deepEqual(validateResult('queryLive', out, { manifest: tracker.manifest }), []);
     assert.equal(out.data.sections[1].links[0].url, 'https://mangabaka.org/manga/1/Series-1');
 });
 

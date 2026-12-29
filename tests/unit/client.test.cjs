@@ -207,7 +207,7 @@ test('queryLive: a series not found is the not_found arm, never a throw', async 
 test('summarizeEntries answers from the series, never the user\'s library (Decision 3)', async () => {
     const { instance, axios } = await plugin();
     const out = await instance.summarizeEntries(['1'], callContext({ credential: null, identity: 'system-slot', scope: 'system' }));
-    assert.deepEqual(out[0].summary, { label: 'Releasing', status: 'releasing', latestChapter: null, lastUpdated: '2026-10-01T00:00:00Z' });
+    assert.deepEqual(out[0].summary, { label: 'Releasing', status: 'releasing', latestChapter: 42, lastUpdated: '2026-10-01T00:00:00Z' });
     assert.equal(axios.calls.some((c) => String(c.url).includes('/my/')), false);
 });
 

@@ -95,6 +95,17 @@ function count(value) {
     return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
+/**
+ * How many chapters MangaBaka says a series has (`total_chapters`), or null where it doesn't say. A count, not the number
+ * of the highest chapter: the two differ where chapters have no number of their own (A52, the manifest's
+ * `latestChapterKind`).
+ * @param {any} raw
+ * @returns {number | null}
+ */
+function latestChapter(raw) {
+    return count(raw.total_chapters) ?? null;
+}
+
 /** @param {unknown} value @returns {string[] | undefined} */
 function strings(value) {
     return Array.isArray(value) ? value.filter((v) => typeof v === 'string' && v.trim()) : undefined;
@@ -551,7 +562,7 @@ module.exports = {
     getReadingList: (rows) => rows.map(readingListEntry),
     /** @param {{ state: string }} out */
     subscribe: (out) => ({ listId: null, status: out.state }),
-    /** @param {any} raw @param {string} id */
+    /** The series as it is now, with how many chapters it has (A50, A52). @param {any} raw @param {string} id */
     queryLive(raw, id) {
         const url = canonicalUrl(raw);
         const alts = altTitles(raw);
@@ -575,20 +586,19 @@ module.exports = {
                     },
                     ...(url ? [{ type: 'link-list', label: 'Links', links: [{ label: 'MangaBaka', url }] }] : []),
                 ],
+                latestChapter: latestChapter(raw),
             },
         };
     },
     /**
-     * The series' volatile state (A4), never the user's list. No latest chapter (A50): MangaBaka's `total_chapters` is
-     * how many chapters a series has, not the number of the highest one, and the two differ where chapters have no
-     * number of their own.
+     * The series' volatile state (A4), never the user's list.
      * @param {any} raw
      */
     summarizeEntries: (raw) => ({
         summary: {
             label: typeof raw.status === 'string' ? raw.status.charAt(0).toUpperCase() + raw.status.slice(1) : null,
             status: typeof raw.status === 'string' ? raw.status : null,
-            latestChapter: null,
+            latestChapter: latestChapter(raw),
             lastUpdated: typeof raw.last_updated_at === 'string' ? raw.last_updated_at : null,
         },
     }),

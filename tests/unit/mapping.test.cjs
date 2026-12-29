@@ -98,16 +98,26 @@ test('every token MangaBaka can return is a key of the manifest\'s pull table (t
     }
 });
 
-test('summarizeEntries: the series\' volatile state, never a link state, nor its chapter count as a latest chapter (A50)', () => {
+test('summarizeEntries: the series\' volatile state, never a link state, its latest chapter the count (A52)', () => {
     const out = mapping.summarizeEntries(series(1));
     assert.equal(series(1).total_chapters, '42');
-    assert.deepEqual(out.summary, { label: 'Releasing', status: 'releasing', latestChapter: null, lastUpdated: '2026-10-01T00:00:00Z' });
+    assert.deepEqual(out.summary, { label: 'Releasing', status: 'releasing', latestChapter: 42, lastUpdated: '2026-10-01T00:00:00Z' });
 });
 
 test('queryLive: an ok arm with an overview and a link, no link state', () => {
     const out = mapping.queryLive(series(1), '1');
     assert.deepEqual(validateResult('queryLive', out, { manifest: tracker.manifest }), []);
     assert.equal(out.data.sections[1].links[0].url, 'https://mangabaka.org/manga/1/Series-1');
+});
+
+test('queryLive: how many chapters the series has, declared as a count; null where MangaBaka doesn\'t say (A50, A52)', () => {
+    assert.deepEqual(tracker.manifest.watchOptions, { wholeHolding: false, latestChapter: true, latestChapterKind: 'count' });
+    for (const [total, said] of [['42', 42], [401, 401], ['86.5', 86.5], [null, null], ['', null], ['unknown', null], [undefined, null]]) {
+        const out = mapping.queryLive({ ...series(1), total_chapters: total }, '1');
+        assert.equal(out.data.latestChapter, said, String(total));
+        assert.ok(!('latestChapterAsOf' in out.data), 'the number is as of the read');
+        assert.deepEqual(validateResult('queryLive', out, { manifest: tracker.manifest }), []);
+    }
 });
 
 test('searchCovers: MangaBaka\'s one cover, with its thumbnail and size; none without a cover', () => {

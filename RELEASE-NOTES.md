@@ -6,6 +6,10 @@ What changed in each release of the MangaBaka plugin for Manga List, for the peo
 
 This version needs a Manga List newer than 1.5.0.
 
+### Added
+
+- MangaBaka can be a source for a title's latest chapter. It says how many chapters the series has, so Manga List shows a count, *138 chapters*, and not a chapter number.
+
 ### Fixed
 
 - Refreshing a MangaBaka link asks MangaBaka. It could answer with what it had read up to a day earlier.

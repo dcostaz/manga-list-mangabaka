@@ -2,7 +2,7 @@
   "pluginName": "mangabaka",
   "displayName": "MangaBaka",
   "pluginType": "tracker",
-  "pluginContractVersion": "4.14.0",
+  "pluginContractVersion": "4.15.0",
   "hostApiVersion": "1.0.0",
   "iconPath": "images/mangabaka-icon.svg",
   "capabilities": [
@@ -51,6 +51,7 @@
   },
   "watchOptions": { "wholeHolding": false, "latestChapter": true, "latestChapterKind": "count" },
   "searchOptions": { "requiresCredential": false, "namesEntriesOf": ["mangaupdates"], "findsEntriesOf": ["mangaupdates"] },
+  "enrichOptions": { "requiresCredential": false },
   "credentialOptions": {
     "fields": [
       {

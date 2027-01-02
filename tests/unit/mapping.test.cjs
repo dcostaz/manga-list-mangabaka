@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const { validateResult } = require('@manga-list/plugin-sdk');
 const { locateTracker } = require('../../scripts/build-runtime-plugin-package.cjs');
-const { series } = require('../fixtures/mangabaka-source.cjs');
+const { series, MANGA_UPDATES_ID } = require('../fixtures/mangabaka-source.cjs');
 
 const tracker = locateTracker();
 const mapping = require(path.join(tracker.dir, `mapping-${tracker.id}.cjs`));
@@ -211,4 +211,19 @@ test('lookup (A33): the entry in full with the same display part a search hit ca
     assert.equal(out.canonicalUrl, 'https://mangabaka.org/manga/1/Series-1');
     const [candidate] = mapping.search({ query: 'x', rows: [seriesById(1)], fetchedAt: null, cached: false, sanitize });
     assert.deepEqual(out.display, candidate.detail.display);
+});
+
+test("A56: the record's MangaUpdates entry is given as MangaUpdates' plugin writes it, wherever a record is answered", () => {
+    const same = [{ pluginName: 'mangaupdates', pluginEntryId: MANGA_UPDATES_ID }];
+    const [hit] = mapping.search({ query: 'Series 1', rows: [series(1)], fetchedAt: null, cached: false, sanitize });
+    assert.deepEqual(hit.detail.sameAs, same);
+    assert.deepEqual(mapping.lookup(series(1)).sameAs, same);
+    assert.deepEqual(mapping.enrich({ value: series(1), cached: false, fetchedAt: null }).contribution.sameAs, same);
+
+    /** @param {any} source */
+    const of = (source) => mapping.lookup({ ...series(1), source });
+    assert.deepEqual(of({ manga_updates: { id: '00000zz' } }).sameAs, [{ pluginName: 'mangaupdates', pluginEntryId: '1295' }], 'zeros in front');
+    for (const none of [undefined, {}, { manga_updates: null }, { manga_updates: { id: null } }, { manga_updates: { id: '1234' } }, { manga_updates: { id: '0000000' } }]) {
+        assert.equal('sameAs' in of(none), false, JSON.stringify(none));
+    }
 });

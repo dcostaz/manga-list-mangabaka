@@ -56,6 +56,8 @@
     "api.endpoints.seriesDetail.throttle": 400,
     "api.endpoints.seriesSearch.template": "${baseUrl}/series/search",
     "api.endpoints.seriesSearch.throttle": 2100,
+    "api.endpoints.seriesByMangaUpdates.template": "${baseUrl}/source/manga-updates/${id}",
+    "api.endpoints.seriesByMangaUpdates.throttle": 400,
     "api.endpoints.myLibrary.template": "${baseUrl}/my/library",
     "api.endpoints.myLibrary.throttle": 400,
     "api.endpoints.myLibraryEntry.template": "${baseUrl}/my/library/${series_id}",

@@ -133,6 +133,28 @@
       "order": 730,
       "label": "Wait between calls: Series search"
     },
+    "api.endpoints.seriesByMangaUpdates.template": {
+      "type": "string",
+      "required": true,
+      "default": "${baseUrl}/source/manga-updates/${id}",
+      "description": "Endpoint to find the series that has a given MangaUpdates entry (public, no auth required)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 235,
+      "label": "Address: Series by MangaUpdates entry"
+    },
+    "api.endpoints.seriesByMangaUpdates.throttle": {
+      "type": "number",
+      "required": false,
+      "default": 400,
+      "description": "Minimum delay between requests for a series by its MangaUpdates entry (milliseconds)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "performance",
+      "order": 735,
+      "label": "Wait between calls: Series by MangaUpdates entry"
+    },
     "api.endpoints.myLibrary.template": {
       "type": "string",
       "required": true,

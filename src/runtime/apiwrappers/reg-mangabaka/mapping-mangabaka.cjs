@@ -7,9 +7,11 @@
  * them through the manifest's statusVocabulary (§2.2), never the plugin.
  */
 
-const { markCached, CONTENT_RATINGS } = require('@manga-list/plugin-sdk');
+const { markCached, isTypeWanted, CONTENT_RATINGS } = require('@manga-list/plugin-sdk');
 
 /** @typedef {import('@manga-list/plugin-sdk').PluginEntryRecord} PluginEntryRecord */
+/** @typedef {import('@manga-list/plugin-sdk').PluginEntryIdentity} PluginEntryIdentity */
+/** @typedef {import('@manga-list/plugin-sdk').PluginSearchOptions} PluginSearchOptions */
 /** @typedef {import('@manga-list/plugin-sdk').PluginEntryDisplay} PluginEntryDisplay */
 /** @typedef {import('@manga-list/plugin-sdk').PluginEntryDetail} PluginEntryDetail */
 /** @typedef {import('@manga-list/plugin-sdk').PluginLinkContribution} PluginLinkContribution */
@@ -169,6 +171,18 @@ function confidence(query, titles, sanitize) {
 }
 
 /**
+ * A56: what the record says the series is at MangaUpdates, as MangaUpdates' plugin writes it: the site's own number,
+ * which MangaBaka holds in base 36 at seven characters. Undefined where the record names none, or something else.
+ * @param {any} raw
+ * @returns {PluginEntryIdentity[] | undefined}
+ */
+function sameAs(raw) {
+    const held = raw && raw.source && raw.source.manga_updates ? raw.source.manga_updates.id : null;
+    const id = typeof held === 'string' && /^[0-9a-z]{7}$/i.test(held) ? parseInt(held, 36) : 0;
+    return id > 0 ? [{ pluginName: 'mangaupdates', pluginEntryId: String(id) }] : undefined;
+}
+
+/**
  * @param {any} raw
  * @returns {PluginLinkContribution}
  */
@@ -189,6 +203,8 @@ function contribution(raw) {
     if (typeof raw.type === 'string' && raw.type) out.seriesType = raw.type;
     const url = canonicalUrl(raw);
     out.sourceLinks = url ? [{ siteId: 'mangabaka', siteLabel: 'MangaBaka', seriesUrl: url, isPrimary: true }] : [];
+    const elsewhere = sameAs(raw);
+    if (elsewhere) out.sameAs = elsewhere;
     return out;
 }
 
@@ -446,6 +462,7 @@ function record(raw) {
         year: typeof raw.year === 'number' && Number.isFinite(raw.year) ? raw.year : undefined,
         seriesType: text(raw.type),
         publishers: publishersOf(raw.publishers),
+        sameAs: sameAs(raw),
         display: display(raw),
     });
 }
@@ -489,13 +506,16 @@ function readingListEntry(row) {
 module.exports = {
     /**
      * Each hit a candidate carrying its record (A32): MangaBaka's hit is the full series record. No hit is dropped,
-     * so an `allHits` answer (A35) needs nothing here. `sanitize` is the host's `sanitizeForSearch`, the one fold the
+     * so an `allHits` answer (A35) needs nothing here; those of a type not wanted come after the rest (A58). `sanitize` is the host's `sanitizeForSearch`, the one fold the
      * titles are compared by.
      * @param {{ query: string, rows: any[], fetchedAt: string | null, cached: boolean, sanitize: (text: string) => string }} found
+     * @param {string} [_query] @param {PluginSearchOptions} [options]
      * @returns {PluginMatchCandidate[]}
      */
-    search(found) {
-        return found.rows.map((row) => {
+    search(found, _query, options) {
+        const wanted = found.rows.filter((row) => isTypeWanted(row.type, options));
+        const others = found.rows.filter((row) => !isTypeWanted(row.type, options));
+        return [...wanted, ...others].map((row) => {
             const alts = altTitles(row);
             const detail = record(row);
             /** @type {PluginMatchCandidate} */

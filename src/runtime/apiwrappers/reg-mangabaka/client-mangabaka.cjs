@@ -18,9 +18,12 @@
  *    captures) sent `limit=3` and the answer's `pagination` echoed `limit: 3`, its `next` carrying it, with `count`
  *    the whole number of hits. Its maximum is not verified (the library's is 100); the result cap asks 25 at most (A36).
  *    Without `limit` the source answers its own default page, as it always has.
+ *  - `GET /v1/source/manga-updates/{id}` needs no login and answers the series (`data.series`) whose record names that
+ *    MangaUpdates entry, each a full record; 404 where none does. The id is MangaUpdates' number in base 36, seven
+ *    characters, zeros in front (checked live 2027-01-01 and 2027-01-02). It states no rate limit of its own.
  */
 
-const { PluginError, isPluginError, resultCapOf } = require('@manga-list/plugin-sdk');
+const { PluginError, isPluginError, resultCapOf, linkedEntryIds } = require('@manga-list/plugin-sdk');
 
 /** The API's own maximum page size for the library. */
 const LIBRARY_PAGE_LIMIT = 100;
@@ -99,6 +102,12 @@ function toBuffer(data) {
     throw new PluginError('source_error', 'MangaBaka answered no image bytes');
 }
 
+/** MangaUpdates' number, as its plugin writes it, in MangaBaka's form; null for what is no such number. @param {string} id @returns {string | null} */
+function mangaUpdatesSlug(id) {
+    const slug = /^\d+$/.test(id) && Number(id) > 0 ? Number(id).toString(36).padStart(7, '0') : '';
+    return slug.length === 7 ? slug : null;
+}
+
 /** @param {unknown} error */
 const isNotFound = (error) => isPluginError(error) && error.code === 'not_found';
 
@@ -140,15 +149,47 @@ function createClient({ settings, utils, addNormalizer }) {
         }
 
         /**
-         * `allHits` (A35, Tracker Search only) asks MangaBaka for up to the result cap's hits (A36, `limit`); without it,
-         * the source's own default page, exactly as before (*Link a source*, Decision 6). The cache is keyed on the
-         * limit, so one answer is never reused as the other.
+         * A57: the series whose record names a MangaUpdates entry, none where MangaBaka has none (its 404). Kept like a
+         * search's answer, the finding of none too, so a title's other names don't ask again.
+         * @param {string} slug @param {{ refresh?: boolean }} options
+         * @returns {Promise<{ rows: any[], fetchedAt: string | null, cached: boolean }>}
+         */
+        async function seriesOfMangaUpdates(slug, options) {
+            const read = await cache.readThrough(`source:manga-updates:${slug}`, { fresh: options.refresh === true, ttlSeconds: ttl('searchResults', 3600) }, async () => {
+                try {
+                    const body = (await http.get(endpoint(settings, 'seriesByMangaUpdates', { id: slug }), { endpoint: 'seriesByMangaUpdates' })).data;
+                    const found = body && typeof body === 'object' && body.data && typeof body.data === 'object' ? body.data.series : null;
+                    if (!Array.isArray(found)) throw new PluginError('source_error', `MangaBaka answered no series list for the MangaUpdates entry ${slug}`);
+                    return { rows: found };
+                } catch (error) {
+                    if (isNotFound(error)) return { rows: [] };
+                    throw error;
+                }
+            });
+            const value = /** @type {{ rows: any[] }} */ (read.value);
+            return { rows: value.rows, fetchedAt: read.fetchedAt, cached: read.cached };
+        }
+
+        /**
+         * A57: handed the title's MangaUpdates entry, the series that names it is the answer, asked before the name and
+         * before any answer kept for the name; the name is asked only where there is none.
+         *
+         * `allHits` (A35, Tracker Search only) asks MangaBaka for up to the result cap's hits (A36, `limit`), and so does a
+         * search that names the types it wants (A58), so the others don't fill a short page; without either, the source's
+         * own default page, exactly as before (*Link a source*, Decision 6). The cache is keyed on the limit, so one
+         * answer is never reused as the other.
          * @param {string} query @param {import('@manga-list/plugin-sdk').PluginSearchOptions} [options]
          */
         async function search(query, options = {}) {
             const q = typeof query === 'string' ? query.trim() : '';
+            for (const id of linkedEntryIds(options, 'mangaupdates')) {
+                const slug = mangaUpdatesSlug(id);
+                const found = slug ? await seriesOfMangaUpdates(slug, options) : null;
+                if (found && found.rows.length) return { query: q, ...found, sanitize };
+            }
             if (!q) return { query: q, rows: [], fetchedAt: null, cached: false, sanitize };
-            const limit = options.allHits === true ? resultCapOf(settings) : null;
+            const typed = Array.isArray(options.types) && options.types.length > 0;
+            const limit = options.allHits === true || typed ? resultCapOf(settings) : null;
             const key = limit === null ? `search:${sanitize(q)}` : `search-all:${limit}:${sanitize(q)}`;
             if (!options.refresh) {
                 const hit = /** @type {any} */ (await cache.get(key));

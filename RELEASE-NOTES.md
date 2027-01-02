@@ -9,6 +9,8 @@ This version needs a Manga List newer than 1.5.0.
 ### Added
 
 - MangaBaka can be a source for a title's latest chapter. It says how many chapters the series has, so Manga List shows a count, *138 chapters*, and not a chapter number.
+- A title already linked to MangaUpdates can be found at MangaBaka by that link, whatever it is called there.
+- A search can ask for some types of series first, so a novel doesn't crowd out the comic of the same name.
 
 ### Fixed
 

@@ -13,6 +13,9 @@
 const BASE = 'https://api.mangabaka.org/v1';
 const GOOD_KEYS = new Set(['mb-alpha-token', 'mb-beta-token']);
 const FIXTURE_PAGE = 2;
+/** The MangaUpdates entry a fixture series names, as MangaBaka writes it, and as MangaUpdates' own plugin does. */
+const MANGA_UPDATES_SLUG = 'ugf5dzu';
+const MANGA_UPDATES_ID = String(parseInt(MANGA_UPDATES_SLUG, 36));
 
 /**
  * A series record, the shape a search hit and a series read both answer (the live reads of 2026-11-19: every hit is
@@ -79,7 +82,7 @@ function series(id) {
             anime_planet: { id: 'series', rating: 4.4, rating_normalized: 88 },
             anime_news_network: { id: 24449, rating: null, rating_normalized: null },
             kitsu: { id: 56355, rating: 8.421, rating_normalized: 84 },
-            manga_updates: { id: 'ugf5dzu', rating: 8.6, rating_normalized: 86 },
+            manga_updates: { id: MANGA_UPDATES_SLUG, rating: 8.6, rating_normalized: 86 },
             my_anime_list: { id: 126287, rating: 8.87, rating_normalized: 89 },
             shikimori: { id: 126287, rating: 8.86, rating_normalized: 89 },
         },
@@ -155,6 +158,12 @@ function sourceHandler(config) {
         const rows = SEARCH_HITS.slice(0, limit).map(seriesById);
         return { status: 200, data: { status: 200, pagination: { count: SEARCH_HITS.length, page: 1, limit, next: null, previous: null }, data: rows } };
     }
+    if (path.startsWith('/source/manga-updates/')) {
+        // Every fixture series names one MangaUpdates entry; the site answers the series that do, and 404 for any other.
+        return path.endsWith(`/${MANGA_UPDATES_SLUG}`)
+            ? { status: 200, data: { status: 200, data: { source_response: null, series: [seriesById(1)] } } }
+            : { status: 404, data: { status: 404, message: 'NOT_FOUND' } };
+    }
     if (/^\/series\/\d+$/.test(path)) {
         const id = Number(path.split('/').pop());
         return id >= 900 ? { status: 404, data: { status: 404 } } : { status: 200, data: { status: 200, data: seriesById(id) } };
@@ -163,4 +172,4 @@ function sourceHandler(config) {
     return { status: 404, data: { status: 404 } };
 }
 
-module.exports = { sourceHandler, BASE, LIBRARY, series, seriesById, GOOD_KEYS, CANCELLED_ID, THIN_ID, SEARCH_HITS, SEARCH_PAGE };
+module.exports = { sourceHandler, BASE, LIBRARY, series, seriesById, GOOD_KEYS, CANCELLED_ID, THIN_ID, SEARCH_HITS, SEARCH_PAGE, MANGA_UPDATES_SLUG, MANGA_UPDATES_ID };

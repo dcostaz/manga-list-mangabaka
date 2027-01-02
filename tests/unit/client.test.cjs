@@ -13,7 +13,7 @@ const path = require('path');
 const { createStubAxios, createStubContext, callContext } = require('@manga-list/plugin-sdk/testing');
 const { isPluginError } = require('@manga-list/plugin-sdk');
 const { locateTracker } = require('../../scripts/build-runtime-plugin-package.cjs');
-const { sourceHandler, BASE } = require('../fixtures/mangabaka-source.cjs');
+const { sourceHandler, BASE, MANGA_UPDATES_ID, MANGA_UPDATES_SLUG } = require('../fixtures/mangabaka-source.cjs');
 const { htmlNormalizer } = require('../../src/runtime/apiwrappers/reg-mangabaka/client-mangabaka.cjs');
 
 const tracker = locateTracker();
@@ -272,4 +272,65 @@ test('lookup (A33, A38): every search candidate resolves, with the display part 
         assert.equal(detail.pluginEntryId, candidate.pluginEntryId);
         assert.deepEqual(detail.display, candidate.detail.display);
     }
+});
+
+/** A search handed the title's MangaUpdates entry. */
+const linkedTo = (/** @type {string} */ pluginEntryId, extra = {}) => ({ sameAs: [{ pluginName: 'mangaupdates', pluginEntryId }], ...extra });
+/** The paths asked, in order. @param {any} axios */
+const asked = (axios) => axios.calls.map((/** @type {any} */ c) => String(c.url).slice(BASE.length));
+
+test("search (A57): handed the title's MangaUpdates entry, it asks for the series that names it and never the name", async () => {
+    const { instance, axios } = await plugin();
+    const found = await instance.search('Another Name', linkedTo(MANGA_UPDATES_ID), user());
+    assert.deepEqual(asked(axios), [`/source/manga-updates/${MANGA_UPDATES_SLUG}`]);
+    assert.deepEqual(found.map((/** @type {any} */ c) => c.pluginEntryId), ['1']);
+    assert.deepEqual(found[0].detail.sameAs, [{ pluginName: 'mangaupdates', pluginEntryId: MANGA_UPDATES_ID }]);
+    assert.ok(found[0].confidence < 1, 'the confidence is still how well the names agree');
+
+    const again = await instance.search('A Third Name', linkedTo(MANGA_UPDATES_ID), user());
+    assert.equal(again[0].cached, true, 'kept, whatever the name');
+    assert.equal(asked(axios).length, 1);
+    await instance.search('Another Name', linkedTo(MANGA_UPDATES_ID, { refresh: true }), user());
+    assert.equal(asked(axios).length, 2, 'refresh asks MangaBaka again');
+});
+
+test('search (A57): an answer kept for the name never comes before the lookup', async () => {
+    const { instance, axios } = await plugin();
+    await instance.search('Series 1', undefined, user());
+    const found = await instance.search('Series 1', linkedTo(MANGA_UPDATES_ID), user());
+    assert.deepEqual(asked(axios), ['/series/search', `/source/manga-updates/${MANGA_UPDATES_SLUG}`]);
+    assert.equal(found.length, 1);
+});
+
+test('search (A57): no series names the entry, so the name is asked; the next name asks no lookup again', async () => {
+    const { instance, axios } = await plugin();
+    const found = await instance.search('Series 1', linkedTo('7'), user());
+    assert.equal(found.length, 2);
+    await instance.search('The Series 1', linkedTo('7'), user());
+    assert.deepEqual(asked(axios), ['/source/manga-updates/0000007', '/series/search', '/series/search'], "seven characters, zeros in front, as MangaBaka writes MangaUpdates' number");
+});
+
+test('search (A57): a lookup that fails is the failure of the search, never "none"; an unreadable one too (A25)', async () => {
+    for (const answer of [{ status: 500, data: {} }, { status: 200, data: { status: 200, data: {} } }]) {
+        const { instance, axios } = await plugin((config) => (/\/source\//.test(String(config.url)) ? answer : sourceHandler(config)));
+        await assert.rejects(instance.search('Series 1', linkedTo('7'), user()), (/** @type {any} */ e) => isPluginError(e) && e.code !== 'not_found');
+        assert.ok(!asked(axios).includes('/series/search'));
+    }
+});
+
+test('search (A57): what is no MangaUpdates number, or an entry of another source, leaves the search to the name', async () => {
+    const { instance, axios } = await plugin();
+    for (const id of ['abc', '0', '-4', '99999999999999']) await instance.search('Series 1', linkedTo(id), user());
+    await instance.search('Series 1', { sameAs: [{ pluginName: 'mangadex', pluginEntryId: '7' }] }, user());
+    assert.ok(asked(axios).every((/** @type {string} */ p) => p === '/series/search'));
+});
+
+test('search (A58): the types wanted ask for the result cap, and those not wanted come after', async () => {
+    const { instance, axios } = await plugin();
+    const found = await instance.search('Series 1', { types: ['Manhua'] }, user());
+    assert.deepEqual(axios.calls[0].params, { q: 'Series 1', limit: 25 });
+    assert.deepEqual(found.map((/** @type {any} */ c) => c.detail.seriesType), ['manhua', 'manga', 'other']);
+    const plain = await instance.search('Series 1', undefined, user());
+    assert.equal(axios.calls.length, 2, 'never reused for a search that names no types');
+    assert.equal(plain.length, 2);
 });
